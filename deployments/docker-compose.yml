@@ -1,0 +1,32 @@
+services:
+  redis:
+    image: redis:8.8.6-trixie
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  rate-limiter:
+    build:
+      context: ..
+      dockerfile: deployments/Dockerfile
+    ports:
+      - "9090:9090"   # gRPC
+      - "9091:9091"   # /metrics
+    environment:
+      CONFIG_PATH: /app/config.yaml
+      REDIS_ADDR: redis:6379
+      LOG_LEVEL: info
+    volumes:
+      - ../configs/config.example.yaml:/app/config.yaml:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+
+volumes:
+  redis_data:

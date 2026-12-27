@@ -1,0 +1,15 @@
+version: v2
+modules:
+  - path: api
+deps:
+  - buf.build/protocolbuffers/wellknowntypes
+lint:
+  use:
+    - STANDARD
+  except:
+    # Контракт лежит плоско в api/ (структура репо задана явно), при этом
+    # proto package остаётся ratelimiter.v1 — версионирование в имени сервиса.
+    - PACKAGE_DIRECTORY_MATCH
+breaking:
+  use:
+    - FILE

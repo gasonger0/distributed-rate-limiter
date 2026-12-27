@@ -1,0 +1,19 @@
+# Пример конфигурации. Лимиты здесь — seed; источник правды — Redis
+# (обновляется через gRPC UpdateLimits и переживает рестарт сервиса).
+#
+# Env-оверрайды: CONFIG_PATH, REDIS_ADDR, GRPC_ADDR, METRICS_ADDR, LOG_LEVEL.
+
+server:
+  grpc_addr: ":9090"
+  metrics_addr: ":9091"
+
+redis:
+  addr: "localhost:6379"
+  password: ""
+  db: 0
+
+limits:
+  - tenant_id: 1
+    route: "/api/v1/users"
+    requests: 100
+    window: 1s

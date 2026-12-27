@@ -1,0 +1,63 @@
+syntax = "proto3";
+
+package ratelimiter.v1;
+
+import "google/protobuf/duration.proto";
+
+option go_package = "github.com/gasonger0/distributed-rate-limiter/api;ratelimiterv1";
+
+// RateLimiterService — инфраструктурный сервис проверки лимитов трафика
+// по ключу (tenant_id, route).
+service RateLimiterService {
+  // Check принимает решение allow/deny по ключу и атомарно потребляет
+  // один токен из окна.
+  rpc Check(CheckRequest) returns (CheckResponse);
+
+  // UpdateLimits меняет лимит по ключу без перезапуска сервиса.
+  // Конфигурация сохраняется в Redis (переживает рестарт сервиса).
+  rpc UpdateLimits(UpdateLimitsRequest) returns (UpdateLimitsResponse);
+}
+
+message CheckRequest {
+  int32 tenant_id = 1;
+  string route = 2;
+}
+
+enum Decision {
+  DECISION_UNSPECIFIED = 0;
+  DECISION_ALLOW = 1;
+  DECISION_DENY = 2;
+}
+
+message CheckResponse {
+  Decision decision = 1;
+
+  // Лимит, настроенный для ключа (запросов на окно).
+  int64 limit = 2;
+
+  // Остаток запросов в текущем окне после этого вызова.
+  int64 remaining = 3;
+
+  // Время до выхода старейшего запроса из окна. Для deny — когда
+  // появится доступный токен; для allow — когда освободится текущий.
+  google.protobuf.Duration retry_after = 4;
+}
+
+message LimitConfig {
+  // Максимальное число запросов на окно, >= 1.
+  int64 requests = 1;
+
+  // Длина окна, >= 1s.
+  google.protobuf.Duration window = 2;
+}
+
+message UpdateLimitsRequest {
+  int32 tenant_id = 1;
+  string route = 2;
+  LimitConfig config = 3;
+}
+
+message UpdateLimitsResponse {
+  // Эффективная конфигурация после применения.
+  LimitConfig config = 1;
+}
